@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>O. Henry Plot Spinner 🎭</title>
+    <!-- Tailwind CSS for modern styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .animate-spin-slow {
+            animation: spin 3s linear infinite;
+        }
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        .animate-fade-in-down {
+            animation: fadeInDown 0.5s ease-out forwards;
+        }
+        @keyframes fadeInDown {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .message-box {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 1000;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 flex items-center justify-center min-h-screen p-4 text-gray-800">
+
+    <div class="bg-white rounded-2xl shadow-2xl p-8 max-w-3xl w-full text-center">
+        <h1 class="text-4xl font-extrabold text-indigo-700 mb-2">O. Henry Plot Spinner 🎭</h1>
+        <p class="text-lg text-gray-600 mb-6">एक क्लिक में O. Henry-स्टाइल स्टोरी प्लॉट पाएँ, एक नए twist के साथ!</p>
+        <button
+            id="generate-btn"
+            class="w-full bg-gradient-to-r from-indigo-500 to-purple-600 text-white font-bold py-3 px-6 rounded-xl transition-all duration-300 ease-in-out transform hover:scale-105 hover:shadow-lg focus:outline-none focus:ring-4 focus:ring-purple-300 disabled:opacity-50 disabled:cursor-not-allowed mb-8"
+        >
+            Generate Twist Plot
+        </button>
+
+        <div id="plot-output" class="hidden">
+            <div class="bg-gray-50 p-6 rounded-xl text-left shadow-inner animate-fade-in-down">
+                <div class="mb-4">
+                    <h2 class="text-xl font-bold text-indigo-600 mb-1 flex items-center">
+                        <span class="mr-2">🎯</span> चुना गया Keyword/Object
+                    </h2>
+                    <p id="selected-keyword" class="text-gray-700 ml-6"></p>
+                </div>
+                <div class="mb-4">
+                    <h2 class="text-xl font-bold text-red-600 mb-1 flex items-center">
+                        <span class="mr-2">❤️</span> चुनी गई Human Truth
+                    </h2>
+                    <p id="selected-theme" class="text-gray-700 ml-6"></p>
+                </div>
+                <div class="mb-4">
+                    <h2 class="text-xl font-bold text-blue-600 mb-1 flex items-center">
+                        <span class="mr-2">🏙️</span> चुना गया Urban Backdrop
+                    </h2>
+                    <p id="selected-backdrop" class="text-gray-700 ml-6"></p>
+                </div>
+                <div>
+                    <h2 class="text-2xl font-extrabold text-purple-700 mb-2 flex items-center">
+                        <span class="mr-2">🪄</span> Generated O. Henry Style Plot Summary
+                    </h2>
+                    <p id="plot-summary" class="text-gray-800 leading-relaxed text-justify"></p>
+                </div>
+            </div>
+        </div>
+        
+        <div id="loading-indicator" class="hidden text-center mt-8">
+            <div class="flex items-center justify-center">
+                <svg class="animate-spin -ml-1 mr-3 h-8 w-8 text-indigo-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                <span class="text-lg text-gray-600 font-medium">Generating Plot...</span>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Custom Modal/Message Box for API Key Error -->
+    <div id="error-modal" class="hidden message-box bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-xl shadow-lg w-11/12 max-w-sm" role="alert">
+        <strong class="font-bold">Error!</strong>
+        <span class="block sm:inline mt-2">Please add your API Key in the code. Find it in Google AI Studio.</span>
+        <span onclick="document.getElementById('error-modal').classList.add('hidden')" class="absolute top-0 bottom-0 right-0 px-4 py-3 cursor-pointer">
+            <svg class="fill-current h-6 w-6 text-red-500" role="button" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><title>Close</title><path d="M14.348 14.849a1.2 1.2 0 0 1-1.697 0L10 11.498l-2.651 3.351a1.2 1.2 0 1 1-1.697-1.697l3.35-2.651-3.35-2.651a1.2 1.2 0 0 1 1.697-1.697l2.651 3.351 2.651-3.351a1.2 1.2 0 0 1 1.697 1.697l-3.35 2.651 3.35 2.651a1.2 1.2 0 0 1 0 1.697z"/></svg>
+        </span>
+    </div>
+
+    <script>
+        // Define the three arrays provided by the user.
+        const keywords = [
+            "टूटा हुआ umbrella", "रद्दी में रखा रिंग", "आख़िरी अगरबत्ती", "पुराने बूट", "ट्रेन की टिकट",
+            "second-hand diary", "गुलाब की पंखुड़ी", "टेबल पर रखा लिफ़ाफ़ा", "सिलाई मशीन", "सोने की नकली चैन",
+            "सस्ता परफ़्यूम", "कलाई घड़ी (जो रुकी हुई है)", "बचपन की टीचर की चिट्ठी", "pawn shop की पर्ची",
+            "₹2 वाला ग्रीटिंग कार्ड", "खाली lunchbox", "glass bangles", "पुराना मोबाइल", "मास्क जो किसी और का था",
+            "टूटा specs", "बस पास", "टूटी हुई मूर्ति", "wedding invitation", "पुराने cassette tape",
+            "cheap nail polish", "file में दबा recommendation letter", "ATM slip", "expired ID card",
+            "इस्तीफा", "puzzle का last piece", "unused engagement ring", "scrap-book", "toy soldier",
+            "उधार की किताब", "tear-stained letter", "key without lock", "lucky pen", "एक पुराना सिक्का",
+            "parking receipt", "बंद खिलौना", "stitched handkerchief", "empty perfume bottle", "last piece of cake",
+            "low battery phone", "dying plant", "origami crane", "missing earring", "inkless fountain pen",
+            "first salary slip", "forgotten password", "lipstick-stained mug", "borrowed sweater", "burned toast",
+            "paper boat", "chalk box", "water bottle with name scratched off", "paper crane", "old photo negative",
+            "rusted lock", "invitation never opened", "sweet box without sweets", "rent agreement",
+            "karwachauth sieve", "clay diya", "broken lipstick", "scooter helmet", "misprinted newspaper",
+            "single shoe", "matchbox", "secondhand book with notes", "half-burnt candle", "pen-drive",
+            "alarm clock", "scratch card", "lucky stone", "half-knitted sweater", "pair of socks",
+            "old perfume ad", "coaster with coffee ring", "horoscope printout", "keychain with missing photo",
+            "₹5 coin", "cracked mirror", "empty bird cage", "auto meter slip", "last cigarette",
+            "resignation email draft", "wedding menu", "stitched wound", "chipped tea cup", "password diary",
+            "broken bracelet", "blood-stained collar", "school badge", "unpaid electricity bill",
+            "lottery ticket", "payphone token", "shoelace", "forgotten birthday card", "CCTV footage",
+            "handwritten to-do list"
+        ];
+
+        const themes = [
+            "Pride vs Love", "Sacrifice unrecognized", "False appearance", "Ego over honesty", "Lost love rediscovered",
+            "Riches to rags", "Rags to humility", "Giving up for another", "Mistaken identity", "Secret admirer",
+            "The cost of honesty", "Missed opportunity", "Irony of timing", "Karma bites back", "Last-minute redemption",
+            "Lies told with love", "Choosing dignity", "Forgiveness that never came", "Guilt hiding behind laughter",
+            "Stolen dreams", "Childhood haunting adulthood", "Closure never received", "Hope in despair",
+            "Pride in poverty", "Regret of success", "Faith tested", "Jealousy masked as concern", "Dream deferred",
+            "Hero with no witness", "Thief with a heart", "Old wounds, new chances", "Quiet courage", "Realization too late",
+            "Accidental destiny", "Burden of legacy", "Father-son silence", "Misunderstood goodbye",
+            "The kindness of strangers", "Repeating family mistakes", "Return to innocence", "Invisible labor",
+            "Motherhood’s quiet pain", "The \"almost\" lover", "Replaced without knowing", "Abandoned forgiveness",
+            "Celebration in solitude", "An apology never heard", "Friendship forgotten", "The price of loyalty",
+            "Hidden grief", "Class clash", "The illusion of choice", "One last try", "Wrong person, right time",
+            "Secrets in plain sight", "Betrayal by silence", "Faith restored", "Failing forward",
+            "Expectations killed love", "Sweet lies", "Empathy from enemies", "Losing for love", "The right lie",
+            "Soul debt repaid", "Timing is the villain", "Emotional inheritance", "The second parent",
+            "Regret is the villain", "Silent apology", "Unclaimed victory", "Gift gone unrecognized",
+            "Overheard truth", "Substitute memory", "The wrong goodbye", "Shared guilt", "Debt of love",
+            "Misplaced anger", "Mirror moments", "Dream betrayal", "Success at the cost of self",
+            "Magic in the mundane", "Escape failed", "Smile as armor", "Grief in rituals", "The one who stayed",
+            "False villain", "Truth hidden in joke", "Death of a lie", "Reunion too late", "Right thing, wrong reason",
+            "Emotionally homeless", "Heir of pain", "The one unnoticed", "Destiny in disguise", "Ashamed savior",
+            "Over-protection gone wrong", "Unplanned parent", "Coincidence or Karma?", "Misread signs",
+            "Grace under fire", "Truth no one wants"
+        ];
+
+        const backdrops = [
+            "Railway station tea stall", "Mumbai local at peak hour", "Delhi Metro platform", "Banaras ghat at dusk",
+            "Kolkata tram line", "Small-town bus stop", "Slum alleyway", "Old bookstore basement", "Rooftop in Chandni Chowk",
+            "Corporate cubicle at 9 PM", "Old cinema balcony", "Tailor’s cramped shop", "Roadside barber under tree",
+            "Police chowki", "Taxi driver adda", "Inside a shared auto", "Urban chawl", "Train compartment at night",
+            "Hospital waiting area", "Lost-and-found counter", "Clock tower square", "Government office line",
+            "Overcrowded street corner", "Hostel mess hall", "Marriage bureau office", "Paan shop", "Dilapidated library",
+            "Laundry ghat", "Cyber café", "Rooftop water tank", "Narrow staircase landing", "Watch repair kiosk",
+            "Pawn shop", "Printing press room", "Post office lobby", "Temple bell area", "Momo stall behind mall",
+            "Florist outside graveyard", "Rainy bus stop", "Old mill ruins", "Under-construction building",
+            "Petrol pump at midnight", "Underpass tunnel", "Weekly flea market", "Gated society bench",
+            "Tea canteen near college", "Top floor of no-lift building", "Saree showroom trial room",
+            "Wedding mandap post-function", "City bridge railing", "Dispensary corridor", "ATM line",
+            "Donation box corner", "Slum school", "Shoe cobbler’s mat", "Footpath bookstore", "Cyber crime cell",
+            "Mehndi artist’s chair", "Water cooler near temple", "Rickshaw puller’s resting spot", "Rain-washed rooftop",
+            "Foggy bus depot", "Warehouse godown", "Dharavi workshop", "Pigeon-feeding square", "Street dog zone",
+            "Rehearsal room", "Broken swing in park", "House under eviction", "Music shop balcony",
+            "Divorce lawyer’s lobby", "Church bell tower", "Locked classroom", "Abandoned railway crossing",
+            "Night school classroom", "NGO donation drive", "Blood bank", "Orphanage kitchen", "Silent courtroom",
+            "Bridge underpass at night", "City canal steps", "Rickety library ladder", "Zari embroidery workshop",
+            "Ladies-only coach", "Market closed shutters", "Newspaper press", "Tiffin distribution point",
+            "Empty school during holidays", "Old-age home veranda", "Watchman’s night hut", "Pothole-ridden alley",
+            "Overhead terrace wires", "Tattoo shop", "Metro exit stairway", "Abandoned pet shop",
+            "College fest green room", "Community center store room", "Ice cream cart", "Dormitory bed #13",
+            "Cable guy’s bag", "Cinema projector room"
+        ];
+
+        document.getElementById('generate-btn').addEventListener('click', generatePlot);
+
+        // NOTE: Please replace "AIzaSyAXfgLIT0Hry2oqXJc31o2dTKhaKcGg9xg" with your actual Gemini API Key.
+        // You can get a key from Google AI Studio: https://aistudio.google.com/app/apikey
+        const apiKey = "AIzaSyAXfgLIT0Hry2oqXJc31o2dTKhaKcGg9xg";
+        
+        // Function to handle plot generation.
+        async function generatePlot() {
+            const generateBtn = document.getElementById('generate-btn');
+            const plotOutput = document.getElementById('plot-output');
+            const loadingIndicator = document.getElementById('loading-indicator');
+            const errorModal = document.getElementById('error-modal');
+
+            // Check if the API Key is set.
+            if (!apiKey) {
+                errorModal.classList.remove('hidden');
+                return;
+            }
+
+            // Disable button and show loading state
+            generateBtn.disabled = true;
+            generateBtn.innerHTML = `
+                <div class="flex items-center justify-center">
+                    <svg class="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    Generating Plot...
+                </div>
+            `;
+            plotOutput.classList.add('hidden');
+            loadingIndicator.classList.remove('hidden');
+            errorModal.classList.add('hidden');
+
+            // Select a random item from each array.
+            const randomKeyword = keywords[Math.floor(Math.random() * keywords.length)];
+            const randomTheme = themes[Math.floor(Math.random() * themes.length)];
+            const randomBackdrop = backdrops[Math.floor(Math.random() * backdrops.length)];
+
+            document.getElementById('selected-keyword').textContent = randomKeyword;
+            document.getElementById('selected-theme').textContent = randomTheme;
+            document.getElementById('selected-backdrop').textContent = randomBackdrop;
+            document.getElementById('plot-summary').textContent = '';
+
+            // Construct the prompt for the LLM API call.
+            const prompt = `
+            Create a compelling short story plot in the style of O. Henry, in Hindi, using the following three elements:
+            🎯 Keyword/Object: ${randomKeyword}
+            ❤️ Human Truth/Theme: ${randomTheme}
+            🏙️ Urban Backdrop: ${randomBackdrop}
+
+            The plot summary should be between 150-200 words. It must start by setting the scene and introducing the main character. It should touch upon the chosen theme and culminate in an ironical, emotional, and surprising twist, just like an O. Henry story.
+            `;
+            
+            try {
+                const chatHistory = [{ role: "user", parts: [{ text: prompt }] }];
+                const payload = { contents: chatHistory };
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+
+                let response;
+                // Exponential backoff retry logic.
+                for (let i = 0; i < 3; i++) {
+                    try {
+                        response = await fetch(apiUrl, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(payload)
+                        });
+                        if (response.status !== 429) break;
+                        await new Promise(res => setTimeout(res, (2 ** i) * 1000));
+                    } catch (error) {
+                        console.error('API call failed:', error);
+                        if (i === 2) throw error;
+                        await new Promise(res => setTimeout(res, (2 ** i) * 1000));
+                    }
+                }
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const result = await response.json();
+
+                if (result.candidates && result.candidates.length > 0 &&
+                    result.candidates[0].content && result.candidates[0].content.parts &&
+                    result.candidates[0].content.parts.length > 0) {
+                    const text = result.candidates[0].content.parts[0].text;
+                    document.getElementById('plot-summary').textContent = text;
+                } else {
+                    document.getElementById('plot-summary').textContent = "Error: Could not generate a plot summary. Please try again.";
+                }
+            } catch (error) {
+                console.error("API call failed:", error);
+                document.getElementById('plot-summary').textContent = "API call failed. Please check your network and make sure your API key is valid.";
+            } finally {
+                // Re-enable button and hide loading state.
+                generateBtn.disabled = false;
+                generateBtn.innerHTML = "Generate Twist Plot";
+                loadingIndicator.classList.add('hidden');
+                plotOutput.classList.remove('hidden');
+            }
+        }
+    </script>
+
+</body>
+</html>
